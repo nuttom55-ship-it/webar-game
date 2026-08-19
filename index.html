@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kids WebAR - Dog & Cat Matching Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Tahoma', sans-serif;
+    }
+
+    #ui-container {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 15px 30px;
+      border-radius: 30px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #status-text {
+      font-size: 20px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .success {
+      color: #2e7d32 !important;
+    }
+  </style>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"></script>
+</head>
+<body>
+
+  <div id="ui-container">
+    <div id="status-text">🐶 🐱 เอากล้องส่องไปที่การ์ดหมาหรือแมวได้เลยครับ!</div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      
+      const mindarThree = new window.MINDAR.IMAGE.MindARThree({
+        container: document.body,
+        imageTargetSrc: './assets/targets.mind',
+        maxTrack: 2
+      });
+
+      const { renderer, scene, camera } = mindarThree;
+
+      // สร้าง Anchor ให้ตรงกับการ์ดแต่ละใบตามลำดับที่ Compile
+      const anchorDog = mindarThree.addAnchor(0);
+      const anchorCat = mindarThree.addAnchor(1);
+
+      const textureLoader = new THREE.TextureLoader();
+
+      // ดึงรูปภาพโดยตรงจาก Direct Link ของคุณ
+      const dogUrl = 'https://lh3.googleusercontent.com/d/1lF4mwD96lw_fgZtmYvYMMDhlbuMq4Faq';
+      textureLoader.load(dogUrl, (texture) => {
+        const geometry = new THREE.PlaneGeometry(1, 1);
+        const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+        const dogMesh = new THREE.Mesh(geometry, material);
+        anchorDog.group.add(dogMesh);
+      });
+
+      const catUrl = 'https://lh3.googleusercontent.com/d/1dM8RQZEJaBjE_hgWoavUZ9dyX7v2K7Qu';
+      textureLoader.load(catUrl, (texture) => {
+        const geometry = new THREE.PlaneGeometry(1, 1);
+        const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+        const catMesh = new THREE.Mesh(geometry, material);
+        anchorCat.group.add(catMesh);
+      });
+
+      let isDogFound = false;
+      let isCatFound = false;
+      const statusText = document.getElementById('status-text');
+
+      anchorDog.onTargetFound = () => { isDogFound = true; checkCombo(); };
+      anchorDog.onTargetLost = () => { isDogFound = false; checkCombo(); };
+
+      anchorCat.onTargetFound = () => { isCatFound = true; checkCombo(); };
+      anchorCat.onTargetLost = () => { isCatFound = false; checkCombo(); };
+
+      function checkCombo() {
+        if (isDogFound && isCatFound) {
+          statusText.innerText = "🎉 ยอดเยี่ยม! เจอทั้งหมาและแมวแล้ว!";
+          statusText.classList.add('success');
+        } else if (isDogFound) {
+          statusText.innerText = "🐶 เจอการ์ดสุนัขแล้ว! นำการ์ดแมวมาส่องเพิ่มสิครับ";
+          statusText.classList.remove('success');
+        } else if (isCatFound) {
+          statusText.innerText = "🐱 เจอการ์ดแมวแล้ว! นำการ์ดสุนัขมาส่องเพิ่มสิครับ";
+          statusText.classList.remove('success');
+        } else {
+          statusText.innerText = "🐶 🐱 เอากล้องส่องไปที่การ์ดหมาหรือแมวได้เลยครับ!";
+          statusText.classList.remove('success');
+        }
+      }
+
+      renderer.setAnimationLoop(() => {
+        renderer.render(scene, camera);
+      });
+
+      await mindarThree.start();
+    });
+  </script>
+</body>
+</html>
